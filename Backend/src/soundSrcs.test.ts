@@ -1,66 +1,52 @@
-import fs from 'fs'
-import path from 'path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
+import fs from 'node:fs'
+import path from 'node:path'
+import os from 'node:os'
 import { getAudioFiles } from './soundsSrcs'
 
-// Мокаем fs
-jest.mock('fs', () => ({
-  promises: {
-    readdir: jest.fn(),
-  },
-}))
+const directories: string[] = []
+afterEach(async () => {
+  await Promise.all(directories.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
+})
 
-describe('getAudioFiles', () => {
-  const mockReaddir = fs.promises.readdir as jest.Mock
+async function directory() {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'guesswho-audio-'))
+  directories.push(dir)
+  return dir
+}
 
-  beforeEach(() => {
-    jest.clearAllMocks()
+describe('audio catalog', () => {
+  it('finds AAC files at any depth, ignores other extensions and returns relative paths', async () => {
+    const dir = await directory()
+    await mkdir(path.join(dir, 'nested', 'deep'), { recursive: true })
+    for (const file of ['Footman1.aac', 'nested/Grunt2.AAC', 'nested/deep/Archer3.aAc', 'notes.txt', 'nested/audio.mp3', 'fake.aac.txt']) {
+      await writeFile(path.join(dir, file), '')
+    }
+    expect((await getAudioFiles(dir)).sort()).toEqual([
+      'Footman1.aac', path.join('nested', 'Grunt2.AAC'), path.join('nested', 'deep', 'Archer3.aAc'),
+    ].sort())
   })
 
-  it('should return a list of .aac files', async () => {
-    const mockDir = '/mockDir'
-    const mockFiles = [
-      { name: 'file1.aac', isDirectory: () => false },
-      { name: 'file2.txt', isDirectory: () => false },
-      { name: 'subdir', isDirectory: () => true },
-    ]
-    const mockSubFiles = [
-      { name: 'file3.aac', isDirectory: () => false },
-      { name: 'file4.mp3', isDirectory: () => false },
-    ]
-
-    mockReaddir.mockImplementation((dirPath: string) => {
-      if (dirPath === mockDir) {
-        return Promise.resolve(mockFiles)
-      } else if (dirPath === path.join(mockDir, 'subdir')) {
-        return Promise.resolve(mockSubFiles)
-      } else {
-        return Promise.resolve([])
-      }
-    })
-
-    const result = await getAudioFiles(mockDir)
-    expect(result).toEqual(['file1.aac', path.join('subdir', 'file3.aac')])
+  it('does not mistake directories ending in .aac for sound files', async () => {
+    const dir = await directory()
+    await mkdir(path.join(dir, 'folder.aac'))
+    await writeFile(path.join(dir, 'folder.aac', 'Grunt1.aac'), '')
+    expect(await getAudioFiles(dir)).toEqual([path.join('folder.aac', 'Grunt1.aac')])
   })
 
-  it('should return an empty array if no .aac files are found', async () => {
-    const mockDir = '/mockDir'
-    const mockFiles = [
-      { name: 'file1.txt', isDirectory: () => false },
-      { name: 'subdir', isDirectory: () => true },
-    ]
-    const mockSubFiles = [{ name: 'file2.mp3', isDirectory: () => false }]
+  it('returns an empty catalog for an empty directory', async () => {
+    expect(await getAudioFiles(await directory())).toEqual([])
+  })
 
-    mockReaddir.mockImplementation((dirPath: string) => {
-      if (dirPath === mockDir) {
-        return Promise.resolve(mockFiles)
-      } else if (dirPath === path.join(mockDir, 'subdir')) {
-        return Promise.resolve(mockSubFiles)
-      } else {
-        return Promise.resolve([])
-      }
-    })
+  it('propagates a missing-directory error', async () => {
+    const dir = await directory()
+    await expect(getAudioFiles(path.join(dir, 'missing'))).rejects.toMatchObject({ code: 'ENOENT' })
+  })
 
-    const result = await getAudioFiles(mockDir)
-    expect(result).toEqual([])
+  it('propagates read failures rather than returning an incomplete catalog', async () => {
+    const error = Object.assign(new Error('Access denied'), { code: 'EACCES' })
+    vi.spyOn(fs.promises, 'readdir').mockRejectedValueOnce(error)
+    await expect(getAudioFiles('/unreadable')).rejects.toBe(error)
   })
 })

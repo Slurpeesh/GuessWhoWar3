@@ -8,18 +8,19 @@
     "typecheck": "tsc -p tsconfig.check.json",
     "setup": "tsc && node dist/index.js",
     "start": "node --watch -r ts-node/register src/index.ts",
-    "test": "jest"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
   },
   "keywords": [],
   "author": "Slurpeesh",
   "license": "ISC",
   "devDependencies": {
-    "@types/jest": "^30.0.0",
     "@types/node": "^24.19.5",
-    "jest": "^30.5.2",
-    "ts-jest": "^29.4.15",
+    "@vitest/coverage-v8": "5.1.2",
     "ts-node": "^10.9.2",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   },
   "dependencies": {
     "socket.io": "^4.8.4"

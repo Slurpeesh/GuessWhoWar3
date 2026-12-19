@@ -1,68 +1,41 @@
-import {
-  areClientsSynced,
-  setClientsUnsynced,
-  setClientSynced,
-} from './syncRoom'
+import { describe, expect, it } from 'vitest'
+import { areClientsSynced, setClientsUnsynced, setClientSynced } from './syncRoom'
 import type { IPlayer } from './types'
 
-describe('syncRoom', () => {
-  let testCaseFull: [IPlayer, IPlayer, IPlayer]
-  let testCaseEmpty: Array<IPlayer>
-  beforeEach(() => {
-    testCaseFull = [
-      {
-        id: 'gfdgsgdsgs123fs',
-        name: 'Player1',
-        role: 'host',
-        isSynced: false,
-        points: 1,
-      },
-      {
-        id: '124hhsfhdsfdsg',
-        name: 'Player2',
-        role: 'player',
-        isSynced: true,
-        points: 10,
-      },
-      {
-        id: 'lmlkm411m2lk411',
-        name: 'Player3',
-        role: 'player',
-        isSynced: true,
-        points: 0,
-      },
-    ]
-    testCaseEmpty = []
-  })
+function player(isSynced = false): IPlayer {
+  return { id: 'player', name: 'Player', role: 'player', points: 3, isSynced }
+}
 
-  test('setClientsUnsynced', () => {
-    setClientsUnsynced(testCaseFull)
-    expect(
-      testCaseFull.filter((client) => client.isSynced === false).length
-    ).toBe(testCaseFull.length)
-    setClientsUnsynced(testCaseEmpty)
-    expect(
-      testCaseEmpty.filter((client) => client.isSynced === false).length
-    ).toBe(testCaseEmpty.length)
-  })
-
-  test('setClientSynced', () => {
-    setClientSynced(testCaseFull[0])
-    expect(testCaseFull[0].isSynced).toBe(true)
-    setClientSynced(testCaseFull[1])
-    expect(testCaseFull[1].isSynced).toBe(true)
-  })
-
-  test('areClientsSynced', () => {
-    expect(areClientsSynced(testCaseFull)).toBe(false)
-    expect(areClientsSynced(testCaseEmpty)).toBe(true)
-    for (const client of testCaseFull) {
-      client.isSynced = true
+describe('room synchronization', () => {
+  it.each([[], [true], [true, true], [false], [true, false], [false, true]].map((states) => ({ states })))(
+    'reports whether every player is ready: $states', ({ states }) => {
+      const players = states.map((state) => player(state))
+      const before = structuredClone(players)
+      expect(areClientsSynced(players)).toBe(states.every(Boolean))
+      expect(players).toEqual(before)
     }
-    expect(areClientsSynced(testCaseFull)).toBe(true)
-    for (const client of testCaseEmpty) {
-      client.isSynced = true
-    }
-    expect(areClientsSynced(testCaseEmpty)).toBe(true)
+  )
+
+  it('marks a player ready without changing their identity or score', () => {
+    const client = player()
+    setClientSynced(client)
+    setClientSynced(client)
+    expect(client).toEqual({ ...player(), isSynced: true })
+  })
+
+  it('resets every player without replacing the objects', () => {
+    const first = player(true)
+    const second = player(false)
+    const players = [first, second]
+    setClientsUnsynced(players)
+    expect(players).toEqual([{ ...first, isSynced: false }, { ...second, isSynced: false }])
+    expect(players[0]).toBe(first)
+    expect(players[1]).toBe(second)
+    expect(first.points).toBe(3)
+    expect(areClientsSynced(players)).toBe(false)
+  })
+
+  it('can reset an empty room', () => {
+    expect(() => setClientsUnsynced([])).not.toThrow()
   })
 })
