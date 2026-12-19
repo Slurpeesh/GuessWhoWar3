@@ -1,8 +1,5 @@
-import { importAll } from './utils'
-
-const imagesUnits = importAll(
-  require.context('@public/assets/img/units/', false, /\.(png|jpe?g)$/)
-)
+export { imagesUnits } from './units'
+import { byFilename } from './assets'
 
 export type ImagesBackground =
   | 'bg.png'
@@ -12,8 +9,12 @@ export type ImagesBackground =
   | 'bgNightElf.png'
   | 'bgAlliance.png'
 
-const imagesBackground = importAll(
-  require.context('@public/assets/img/bg/', false, /\.(png|jpe?g)$/)
+const imagesBackground = byFilename(
+  import.meta.glob<string>('/public/assets/img/bg/*.{png,jpg,jpeg}', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  })
 ) as Record<ImagesBackground, string>
 
 const bgMainKey = 'bg.png'
@@ -23,4 +24,4 @@ let { [bgMainKey]: _bgMain, [bgTwlKey]: _bgTwl, ...bgLobby } = imagesBackground
 const bgMain = imagesBackground['bg.png']
 const bgTwl = imagesBackground['bgTwl.png']
 
-export { bgLobby, bgMain, bgTwl, imagesUnits }
+export { bgLobby, bgMain, bgTwl }

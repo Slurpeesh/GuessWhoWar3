@@ -6,17 +6,18 @@ import LazyHostPage from '@/pages/HostPage/HostPage.lazy'
 import LazyJoinPage from '@/pages/JoinPage/JoinPage.lazy'
 import LazyLobby from '@/pages/Lobby/Lobby.lazy'
 import PageLoadingScreen from '@/pages/PageLoadingScreen/PageLoadingScreen'
-import { Suspense } from 'react'
+import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import workerUrl from './workers/sw_images.ts?worker&url'
 import LazyApp from './App.lazy'
 import { store } from './store'
 
-if ('serviceWorker' in navigator) {
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register(new URL('@/app/workers/sw_images.ts', import.meta.url))
+      .register(workerUrl)
       .catch((error) => {
         console.log('ServiceWorker registration failed: ', error)
       })
@@ -64,7 +65,9 @@ const router = createBrowserRouter([
 ])
 
 container.render(
-  <Provider store={store}>
-    <RouterProvider router={router} />
-  </Provider>
+  <StrictMode>
+    <Provider store={store}>
+      <RouterProvider router={router} />
+    </Provider>
+  </StrictMode>
 )

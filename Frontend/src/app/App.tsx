@@ -3,7 +3,7 @@ import SoundVolumeSlider from '@/features/SoundVolumeSlider/SoundVolumeSlider'
 import ThemeButton from '@/features/ThemeButton/ThemeButton'
 import { IGuesses, IPlayer, IRoomConfig, IStage } from '@/global'
 import { CircleAlert } from 'lucide-react'
-import { MutableRefObject, Suspense, useEffect, useRef } from 'react'
+import { RefObject, Suspense, useEffect, useRef } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from './hooks/useActions'
 import announceSounds from './lib/announceSounds'
@@ -43,13 +43,13 @@ export default function App() {
   const device = useAppSelector((state) => state.device.value)
   const isConnected = useAppSelector((state) => state.isConnected.value)
   const chatMobileModal = useAppSelector((state) => state.chatMobileModal.value)
-  const currentRound: MutableRefObject<number> = useRef(round.currentRound)
-  const audioForRoundRef: MutableRefObject<HTMLAudioElement> = useRef(null)
-  const endAudRef: MutableRefObject<HTMLAudioElement> = useRef(endAud)
-  const dissapointEndAudRef: MutableRefObject<HTMLAudioElement> =
+  const currentRound: RefObject<number> = useRef(round.currentRound)
+  const audioForRoundRef: RefObject<HTMLAudioElement | null> = useRef(null)
+  const endAudRef: RefObject<HTMLAudioElement> = useRef(endAud)
+  const dissapointEndAudRef: RefObject<HTMLAudioElement> =
     useRef(dissapointEndAud)
-  const volumeRef: MutableRefObject<number> = useRef(volume)
-  const scrollAreaRef: MutableRefObject<HTMLDivElement> = useRef(null)
+  const volumeRef: RefObject<number> = useRef(volume)
+  const scrollAreaRef: RefObject<HTMLDivElement | null> = useRef(null)
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
 
@@ -72,11 +72,11 @@ export default function App() {
         query.addEventListener('change', handler)
       }
     })
-    let soundForRoundController: AbortController = null
-    let endSoundController: AbortController = null
+    let soundForRoundController: AbortController | null = null
+    let endSoundController: AbortController | null = null
     function onConnect() {
       dispatch(setConnected(true))
-      dispatch(setUserId(socket.id))
+      if (socket.id) dispatch(setUserId(socket.id))
     }
 
     function onDisconnect() {
@@ -96,7 +96,8 @@ export default function App() {
           ) < 60
         if (isAtBottom || senderId === socket.id) {
           setTimeout(() => {
-            scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight
+            const area = scrollAreaRef.current
+            if (area) area.scrollTop = area.scrollHeight
           })
         }
       }
@@ -166,7 +167,7 @@ export default function App() {
       dispatch(setStage('game'))
     }
 
-    async function onSoundForRound(sound: Buffer) {
+    async function onSoundForRound(sound: ArrayBuffer) {
       soundForRoundController = new AbortController()
       const signal = soundForRoundController.signal
       const audioBlob = new Blob([sound], { type: 'audio/aac' })
@@ -179,14 +180,14 @@ export default function App() {
         dispatch(setRoundSound(audioUrl))
         dispatch(setRoundStarted(true))
       } catch (error) {
-        if (error.name !== 'AbortError') {
+        if (!(error instanceof Error && error.name === 'AbortError')) {
           console.error(error)
         }
       }
     }
 
     async function waitAction(timeout: number): Promise<void> {
-      return new Promise<void>((resolve, reject) => {
+      return new Promise<void>((resolve) => {
         setTimeout(() => {
           dispatch(setRightAnswer(''))
           resolve()
@@ -197,7 +198,7 @@ export default function App() {
     async function onRoundEnd(
       rightAnswer: string,
       isGameEnded: boolean,
-      guesses: Array<IGuesses>,
+      _guesses: Array<IGuesses>,
       clients: Array<IPlayer>
     ) {
       let isDissapointed: boolean = true
@@ -223,7 +224,7 @@ export default function App() {
             await waitAndPlaySound(endAudRef.current, 1000, signal)
           }
         } catch (error) {
-          if (error.name !== 'AbortError') {
+          if (!(error instanceof Error && error.name === 'AbortError')) {
             console.error(error)
           }
         }
@@ -262,7 +263,8 @@ export default function App() {
           ) < 60
         if (isAtBottom) {
           setTimeout(() => {
-            scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight
+            const area = scrollAreaRef.current
+            if (area) area.scrollTop = area.scrollHeight
           })
         }
       }
@@ -286,7 +288,8 @@ export default function App() {
           ) < 60
         if (isAtBottom) {
           setTimeout(() => {
-            scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight
+            const area = scrollAreaRef.current
+            if (area) area.scrollTop = area.scrollHeight
           })
         }
       }
@@ -312,6 +315,9 @@ export default function App() {
     socket.connect()
 
     return () => {
+      soundForRoundController?.abort()
+      endSoundController?.abort()
+      socket.disconnect()
       mediaDeviceQueriesList.forEach((query) => {
         query.removeEventListener('change', handler)
       })
@@ -351,7 +357,7 @@ export default function App() {
       >
         <Outlet context={scrollAreaRef} />
       </Suspense>
-      {/* {process.env.NODE_ENV === 'development' && <Dev />} */}
+      {/* {import.meta.env.MODE === 'development' && <Dev />} */}
       {device !== 'mobile' && (
         <SoundVolumeSlider className="absolute bottom-5 right-5 w-40 md:w-60" />
       )}

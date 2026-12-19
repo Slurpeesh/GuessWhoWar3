@@ -2,7 +2,7 @@ import { RootState } from '@/app/store'
 import { IRound } from '@/global'
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 
-const isDev = process.env.NODE_ENV === 'development'
+const isDev = import.meta.env.MODE === 'development'
 
 export interface IRoundSlice {
   value: IRound

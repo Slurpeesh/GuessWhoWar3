@@ -26,7 +26,7 @@ export default function Card({
     >
       <div
         className={cn(
-          'absolute bg-accent/30 backdrop-blur-sm top-0 left-0 w-full h-full',
+          'absolute bg-accent/30 backdrop-blur-xs top-0 left-0 size-full',
           innerClassName
         )}
       ></div>

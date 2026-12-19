@@ -26,17 +26,18 @@ export default function UnitToggleGroup() {
         {Object.keys(imagesUnits).map((imageKey, index) => {
           const value = imageKey.match(
             /(Alliance|Neutral|Undead|Horde|NightElf)(\w*)/
-          )[2]
+          )?.[2]
+          if (!value) return null
           return (
             <ToggleGroupItem
               key={index}
               value={value}
-              className="w-12 h-12 lg:w-16 lg:h-16 p-0"
+              className="size-12 lg:size-16 p-0"
             >
               <img
                 className={cn('grayscale hover:grayscale-0', {
                   'grayscale-0 animate-border-glow': value === round.chosenUnit,
-                  'grayscale-0 scale-125 transition-transform relative z-10 outline-none ring-4 ring-green-400':
+                  'grayscale-0 scale-125 transition-transform relative z-10 outline-hidden ring-4 ring-green-400':
                     value === round.rightAnswer,
                 })}
                 src={imagesUnits[imageKey]}

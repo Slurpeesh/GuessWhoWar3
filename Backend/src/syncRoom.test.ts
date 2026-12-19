@@ -6,7 +6,7 @@ import {
 import type { IPlayer } from './types'
 
 describe('syncRoom', () => {
-  let testCaseFull: Array<IPlayer>
+  let testCaseFull: [IPlayer, IPlayer, IPlayer]
   let testCaseEmpty: Array<IPlayer>
   beforeEach(() => {
     testCaseFull = [

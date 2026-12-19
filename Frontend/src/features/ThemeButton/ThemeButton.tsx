@@ -24,7 +24,7 @@ export default function ThemeButton({ className, ...rest }: IThemeButton) {
   return (
     <button
       className={cn(
-        'w-12 h-12 p-2 rounded-full transition-colors hover:bg-muted/30',
+        'size-12 p-2 rounded-full transition-colors hover:bg-muted/30',
         className
       )}
       onClick={() => changeThemeHandler()}
@@ -34,10 +34,10 @@ export default function ThemeButton({ className, ...rest }: IThemeButton) {
       {...rest}
     >
       {theme == 'light' && (
-        <Sun className="h-full w-full stroke-accent stoke-2" />
+        <Sun className="size-full stroke-accent stroke-2" />
       )}
       {theme == 'dark' && (
-        <Moon className="h-full w-full stroke-accent stoke-2" />
+        <Moon className="size-full stroke-accent stroke-2" />
       )}
     </button>
   )

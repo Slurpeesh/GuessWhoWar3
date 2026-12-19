@@ -1,18 +1,15 @@
-import { importAll } from '../lib/utils'
+import { imagesUnits } from '../lib/units'
 
-const CACHE = 'v1'
+const CACHE = 'guesswho-images-v2'
 
-const images = importAll(
-  require.context('@public/assets/img/units/', false, /\.(png|jpe?g)$/)
-)
-
-const ctx: ServiceWorkerGlobalScope = self as any
+declare const self: ServiceWorkerGlobalScope
+const ctx = self
 
 ctx.addEventListener('install', (e: ExtendableEvent) => {
   ctx.skipWaiting()
   e.waitUntil(
     caches.open(CACHE).then((cache) => {
-      return cache.addAll(Object.values(images))
+      return cache.addAll(Object.values(imagesUnits))
     })
   )
 })
@@ -23,10 +20,11 @@ ctx.addEventListener('activate', (e: ExtendableEvent) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE) {
+          if (cacheName.startsWith('guesswho-images-') && cacheName !== CACHE) {
             console.log('Deleting old cache:', cacheName)
             return caches.delete(cacheName)
           }
+          return false
         })
       )
     })

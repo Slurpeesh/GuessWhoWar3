@@ -44,14 +44,14 @@ export default function EntryPage() {
               className="inline-flex items-center underline underline-offset-4 hover:text-accent-hover"
             >
               <span>Brian Deksnys's map The Weakest Link</span>
-              <ExternalLink className="w-4 h-4 stroke-[1.5]" />
+              <ExternalLink className="size-4 stroke-[1.5]" />
             </a>{' '}
             for Warcraft 3
           </p>
         </div>
 
         <div
-          className="absolute left-0 top-0 h-full w-full bg-cover bg-left mix-blend-lighten dark:mix-blend-soft-light"
+          className="absolute left-0 top-0 size-full bg-cover bg-left mix-blend-lighten dark:mix-blend-soft-light"
           style={{ backgroundImage: `url(${bgTwl})` }}
         ></div>
       </div>
@@ -60,7 +60,7 @@ export default function EntryPage() {
           <Outlet />
         </Suspense>
         <div
-          className="absolute right-0 top-0 h-full w-full bg-cover bg-center mix-blend-soft-light"
+          className="absolute right-0 top-0 size-full bg-cover bg-center mix-blend-soft-light"
           style={{ backgroundImage: `url(${bgMain})` }}
         ></div>
       </div>

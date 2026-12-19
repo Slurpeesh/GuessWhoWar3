@@ -26,7 +26,7 @@ export default function Modal({ className, children }: IModal) {
         className="absolute top-5 right-5 md:right-10"
         onClick={onHideModal}
       >
-        <X className="w-10 h-10 hover:stroke-accent-hover transition-colors" />
+        <X className="size-10 hover:stroke-accent-hover transition-colors" />
       </button>
       <div className={className} onClick={(e) => e.stopPropagation()}>
         {children}

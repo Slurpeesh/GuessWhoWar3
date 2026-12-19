@@ -21,7 +21,7 @@ export interface IRound {
   chosenUnit: string
   timeLeft: number
   started: boolean
-  soundUrl: string
+  soundUrl: string | null
   rightAnswer: string
 }
 

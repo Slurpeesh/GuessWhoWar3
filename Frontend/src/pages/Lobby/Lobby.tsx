@@ -23,7 +23,7 @@ import {
   MessageCircle,
   Play,
 } from 'lucide-react'
-import { LegacyRef, MutableRefObject, useEffect, useMemo, useRef } from 'react'
+import { RefObject, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 
 export default function Lobby() {
@@ -35,11 +35,11 @@ export default function Lobby() {
   const messages = useAppSelector((state) => state.messages.value)
   const device = useAppSelector((state) => state.device.value)
   const chatMobileModal = useAppSelector((state) => state.chatMobileModal.value)
-  const roundCount: MutableRefObject<NodeJS.Timeout> = useRef(null)
-  const count: MutableRefObject<number> = useRef(round.timeLeft)
-  const roundSound: MutableRefObject<HTMLAudioElement> = useRef(null)
-  const leaveButtonRef: MutableRefObject<HTMLButtonElement> = useRef(null)
-  const scrollAreaRef: LegacyRef<HTMLDivElement> = useOutletContext()
+  const roundCount: RefObject<ReturnType<typeof setInterval> | null> = useRef(null)
+  const count: RefObject<number> = useRef(round.timeLeft)
+  const roundSound: RefObject<HTMLAudioElement | null> = useRef(null)
+  const leaveButtonRef: RefObject<HTMLButtonElement | null> = useRef(null)
+  const scrollAreaRef: RefObject<HTMLDivElement | null> = useOutletContext()
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
 
@@ -55,7 +55,8 @@ export default function Lobby() {
 
   const randomBg = useMemo(() => {
     const bgKeys = Object.keys(bgLobby) as Array<keyof typeof bgLobby>
-    return bgLobby[bgKeys[Math.floor(Math.random() * bgKeys.length)]]
+    const key = bgKeys[Math.floor(Math.random() * bgKeys.length)]
+    return key === undefined ? undefined : bgLobby[key]
   }, [])
 
   const unseenMessages = useMemo(() => {
@@ -66,7 +67,7 @@ export default function Lobby() {
     if (stage === 'init') {
       navigate('/', { replace: true })
     }
-    leaveButtonRef.current.disabled = false
+    if (leaveButtonRef.current) leaveButtonRef.current.disabled = false
   }, [])
 
   useEffect(() => {
@@ -94,7 +95,7 @@ export default function Lobby() {
         }, 1000)
       }
       if (roundCount.current !== null && !round.started && stage === 'game') {
-        clearInterval(roundCount.current)
+        if (roundCount.current !== null) clearInterval(roundCount.current)
         if (roundSound.current !== null) {
           roundSound.current.pause()
           roundSound.current = null
@@ -102,7 +103,7 @@ export default function Lobby() {
         timesUpAud.volume = volume
         await waitAndPlaySound(timesUpAud)
         socket.emit('roundAnswer', round.chosenUnit)
-        const isDev = process.env.NODE_ENV === 'development'
+        const isDev = import.meta.env.MODE === 'development'
         count.current = isDev ? 5 : 20
         dispatch(setTimeLeft(isDev ? 5 : 20))
       }
@@ -111,7 +112,7 @@ export default function Lobby() {
     playRound()
 
     return () => {
-      clearInterval(roundCount.current)
+      if (roundCount.current !== null) clearInterval(roundCount.current)
     }
   }, [round.started])
 
@@ -126,7 +127,7 @@ export default function Lobby() {
           await waitAndPlaySound(introSpeechAud, 2000, signal)
           socket.emit('getSoundForRound')
         } catch (error) {
-          if (error.name !== 'AbortError') {
+          if (!(error instanceof Error && error.name === 'AbortError')) {
             console.error(error)
           }
         }
@@ -141,6 +142,7 @@ export default function Lobby() {
   }, [stage])
 
   function repeatSoundForRound() {
+    if (!round.soundUrl) return
     if (roundSound.current === null) {
       roundSound.current = new Audio(round.soundUrl)
     }
@@ -151,7 +153,8 @@ export default function Lobby() {
   }
 
   function onLeaveButtonHandler() {
-    leaveButtonRef.current.disabled = true
+    if (!user.role) return
+    if (leaveButtonRef.current) leaveButtonRef.current.disabled = true
     socket.emit('leaveLobby', user.id, user.role)
     dispatch(setRole(null))
     dispatch(setChosenUnit(''))
@@ -170,9 +173,9 @@ export default function Lobby() {
   }
 
   return (
-    <div className="relative flex flex-grow flex-col justify-center items-center bg-background">
+    <div className="relative flex grow flex-col justify-center items-center bg-background">
       <div
-        className="fixed right-0 top-0 h-full w-full bg-cover bg-center mix-blend-soft-light"
+        className="fixed right-0 top-0 size-full bg-cover bg-center mix-blend-soft-light"
         style={{
           backgroundImage: `url(${randomBg})`,
         }}
@@ -190,11 +193,11 @@ export default function Lobby() {
         <LobbyChat ref={scrollAreaRef} className="fixed z-20 bottom-5 left-5" />
       ) : (
         <button
-          className="fixed z-20 bottom-3 left-3 w-12 h-12 p-2 rounded-full transition-colors hover:bg-muted/30"
+          className="fixed z-20 bottom-3 left-3 size-12 p-2 rounded-full transition-colors hover:bg-muted/30"
           onClick={() => onOpenChat()}
           aria-label="Open chat"
         >
-          <MessageCircle className="h-full w-full stroke-accent" />
+          <MessageCircle className="size-full stroke-accent" />
           {unseenMessages.length !== 0 && (
             <div className="absolute top-2 right-1 w-5 aspect-square rounded-full bg-danger text-xs font-semibold text-center content-center">
               {unseenMessages.length < 10 ? unseenMessages.length : '9+'}
@@ -204,7 +207,7 @@ export default function Lobby() {
       )}
 
       {chatMobileModal && <MobileModalChat ref={scrollAreaRef} />}
-      <div className="flex-grow flex flex-col gap-2 justify-center items-center px-2">
+      <div className="grow flex flex-col gap-2 justify-center items-center px-2">
         {stage === 'game' && (
           <div className="relative z-10">
             <p className="text-xl font-bold text-center">
@@ -237,7 +240,7 @@ export default function Lobby() {
             onClick={() => onStart()}
           >
             <span>Start</span>
-            <Play className="w-5 h-5" />
+            <Play className="size-5" />
           </button>
         )}
         {user.role === 'host' && stage === 'results' && (
@@ -245,7 +248,7 @@ export default function Lobby() {
             className="relative z-10 flex items-center gap-2 bg-success hover:bg-success-hover transition-colors p-2 rounded-lg"
             onClick={() => onToLobby()}
           >
-            <CornerUpLeft className="w-5 h-5" />
+            <CornerUpLeft className="size-5" />
             <span>To lobby</span>
           </button>
         )}
@@ -256,7 +259,7 @@ export default function Lobby() {
         )}
         {stage === 'game' && <UnitToggleGroup />}
       </div>
-      <div className="w-full h-[4.5rem]" aria-hidden="true"></div>
+      <div className="w-full h-18" aria-hidden="true"></div>
     </div>
   )
 }

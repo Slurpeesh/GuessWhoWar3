@@ -1,14 +1,14 @@
 import { useAppDispatch, useAppSelector } from '@/app/hooks/useActions'
 import { socket } from '@/app/socket'
 import { changeUserName, setRole } from '@/app/store/slices/userSlice'
-import { ChangeEvent, FormEvent, useState } from 'react'
+import { ChangeEvent, SubmitEvent, useState } from 'react'
 
 export default function JoinPage() {
   const user = useAppSelector((state) => state.user.value)
   const [joinRoomId, setJoinRoomId] = useState('0000000000000')
   const dispatch = useAppDispatch()
 
-  function onSubmitHandle(e: FormEvent<HTMLFormElement>) {
+  function onSubmitHandle(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     if (user.name.length === 0) return
     socket.emit('joinGame', user.name, joinRoomId)

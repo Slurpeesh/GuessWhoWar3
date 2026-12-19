@@ -28,7 +28,7 @@ export const userSlice = createSlice({
     setUserId: (state, action: PayloadAction<string>) => {
       state.value.id = action.payload
     },
-    setRole: (state, action: PayloadAction<'host' | 'player'>) => {
+    setRole: (state, action: PayloadAction<IUser['role']>) => {
       state.value.role = action.payload
     },
   },

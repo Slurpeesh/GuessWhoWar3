@@ -1,6 +1,37 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: hsl(var(--app-background));
+  --color-foreground: hsl(var(--app-foreground));
+  --color-foreground-within-accent: hsl(var(--app-foreground-within-accent));
+  --color-accent: hsl(var(--app-accent));
+  --color-accent-hover: hsl(var(--app-accent-hover));
+  --color-muted: hsl(var(--app-muted));
+  --color-alert: hsl(var(--app-alert));
+  --color-alert-hover: hsl(var(--app-alert-hover));
+  --color-danger: hsl(var(--app-danger));
+  --color-danger-hover: hsl(var(--app-danger-hover));
+  --color-success: hsl(var(--app-success));
+  --color-success-hover: hsl(var(--app-success-hover));
+}
+
+@theme {
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+
+  @keyframes accordion-down {
+    from { height: 0; }
+    to { height: var(--radix-accordion-content-height); }
+  }
+
+  @keyframes accordion-up {
+    from { height: var(--radix-accordion-content-height); }
+    to { height: 0; }
+  }
+}
+
 
 @keyframes border-glow {
   0% {
@@ -19,33 +50,46 @@
 }
 
 @layer base {
+  /* Preserve Tailwind 3 border, placeholder, and button defaults. */
+  *, ::before, ::after, ::backdrop, ::file-selector-button {
+    border-color: #e5e7eb;
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: #9ca3af;
+  }
+
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
   :root {
-    --color-background: 212 96% 78%;
-    --color-foreground: 0 0% 10%;
-    --color-foreground-within-accent: 0 0% 90%;
-    --color-accent: 221 83% 33%;
-    --color-accent-hover: 221 83% 53%;
-    --color-muted: 0 0% 95%;
-    --color-alert: 47 90% 64%;
-    --color-alert-hover: 47 90% 54%;
-    --color-danger: 0 72% 61%;
-    --color-danger-hover: 0 72% 41%;
-    --color-success: 142 71% 45%;
-    --color-success-hover: 142 71% 55%;
+    --app-background: 212 96% 78%;
+    --app-foreground: 0 0% 10%;
+    --app-foreground-within-accent: 0 0% 90%;
+    --app-accent: 221 83% 33%;
+    --app-accent-hover: 221 83% 53%;
+    --app-muted: 0 0% 95%;
+    --app-alert: 47 90% 64%;
+    --app-alert-hover: 47 90% 54%;
+    --app-danger: 0 72% 61%;
+    --app-danger-hover: 0 72% 41%;
+    --app-success: 142 71% 45%;
+    --app-success-hover: 142 71% 55%;
   }
 
   .dark {
-    --color-background: 212 96% 10%;
-    --color-foreground: 0 0% 90%;
-    --color-foreground-within-accent: 0 0% 90%;
-    --color-accent: 221 83% 43%;
-    --color-accent-hover: 221 83% 63%;
-    --color-muted: 0 0% 30%;
-    --color-alert: 47 90% 34%;
-    --color-alert-hover: 47 90% 24%;
-    --color-danger: 0 72% 41%;
-    --color-danger-hover: 0 72% 51%;
-    --color-success: 142 71% 25%;
-    --color-success-hover: 142 71% 35%;
+    --app-background: 212 96% 10%;
+    --app-foreground: 0 0% 90%;
+    --app-foreground-within-accent: 0 0% 90%;
+    --app-accent: 221 83% 43%;
+    --app-accent-hover: 221 83% 63%;
+    --app-muted: 0 0% 30%;
+    --app-alert: 47 90% 34%;
+    --app-alert-hover: 47 90% 24%;
+    --app-danger: 0 72% 41%;
+    --app-danger-hover: 0 72% 51%;
+    --app-success: 142 71% 25%;
+    --app-success-hover: 142 71% 35%;
   }
 }

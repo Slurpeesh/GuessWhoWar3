@@ -1,0 +1,29 @@
+{
+  "version": 1.1,
+  "atDirectives": [
+    {
+      "name": "@theme",
+      "description": "Defines Tailwind CSS theme variables."
+    },
+    {
+      "name": "@source",
+      "description": "Registers Tailwind CSS source files."
+    },
+    {
+      "name": "@utility",
+      "description": "Defines a custom Tailwind CSS utility."
+    },
+    {
+      "name": "@custom-variant",
+      "description": "Defines a custom Tailwind CSS variant."
+    },
+    {
+      "name": "@variant",
+      "description": "Applies a Tailwind CSS variant."
+    },
+    {
+      "name": "@apply",
+      "description": "Applies Tailwind CSS utilities."
+    }
+  ]
+}

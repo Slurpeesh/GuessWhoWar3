@@ -1,4 +1,4 @@
-import { importAll } from './utils'
+import { byFilename } from './assets'
 
 type AnnounceSounds =
   | 'end.mp3'
@@ -8,8 +8,12 @@ type AnnounceSounds =
   | 'countdown.mp3'
   | 'dissapointEnd.mp3'
 
-const announceSounds = importAll(
-  require.context('@public/assets/sound/', false, /\.(mp3)$/)
+const announceSounds = byFilename(
+  import.meta.glob<string>('/public/assets/sound/*.mp3', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  })
 ) as Record<AnnounceSounds, string>
 
 export default announceSounds

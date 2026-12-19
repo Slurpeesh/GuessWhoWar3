@@ -6,13 +6,17 @@ import {
   TooltipTrigger,
 } from '@/shared/Tooltip/Tooltip'
 import { Copy, CopyCheck } from 'lucide-react'
-import { MutableRefObject, useRef, useState } from 'react'
+import { RefObject, useEffect, useRef, useState } from 'react'
 
 export default function ShareCopyButton() {
   const roomConfig = useAppSelector((state) => state.roomConfig.value)
   const [copied, setCopied] = useState(false)
-  const timeoutID: MutableRefObject<ReturnType<typeof setTimeout>> =
+  const timeoutID: RefObject<ReturnType<typeof setTimeout> | undefined> =
     useRef(undefined)
+
+  useEffect(() => () => {
+    clearTimeout(timeoutID.current)
+  }, [])
 
   function onCopyButtonClick() {
     navigator.clipboard.writeText(roomConfig.id)

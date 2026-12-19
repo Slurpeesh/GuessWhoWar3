@@ -4,7 +4,7 @@ import { socket } from '@/app/socket'
 import Card from '@/entities/Card/Card'
 import LobbyChatForm from '@/features/LobbyChatForm/LobbyChatForm'
 import { ScrollArea } from '@/shared/ScrollArea/ScrollArea'
-import { forwardRef, LegacyRef } from 'react'
+import { forwardRef, Ref } from 'react'
 
 interface ILobbyChat {
   className?: string
@@ -12,7 +12,7 @@ interface ILobbyChat {
 
 const LobbyChat = forwardRef(function LobbyChat(
   { className }: ILobbyChat,
-  ref: LegacyRef<HTMLDivElement>
+  ref: Ref<HTMLDivElement>
 ) {
   const messages = useAppSelector((state) => state.messages.value)
   const device = useAppSelector((state) => state.device.value)
@@ -28,7 +28,7 @@ const LobbyChat = forwardRef(function LobbyChat(
         className={cn(' h-40 rounded-md pr-4', { 'h-80': device === 'mobile' })}
       >
         <ul className="text-sm">
-          {messages.map((message, index, arr) => {
+          {messages.map((message, index) => {
             return (
               <div
                 className={cn('flex justify-between items-center', {
@@ -40,7 +40,7 @@ const LobbyChat = forwardRef(function LobbyChat(
                   className={cn('p-2 my-1 rounded-lg w-2/3 break-all', {
                     'w-full': message.senderId === '-1',
                   })}
-                  innerClassName={message.senderId === '-1' && 'bg-muted/50'}
+                  innerClassName={message.senderId === '-1' ? 'bg-muted/50' : ''}
                 >
                   <li
                     className={cn('relative z-10', {

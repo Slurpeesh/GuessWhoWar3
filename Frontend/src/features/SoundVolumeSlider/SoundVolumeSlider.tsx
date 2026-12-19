@@ -3,7 +3,7 @@ import { cn } from '@/app/lib/utils'
 import { setVolume } from '@/app/store/slices/volumeSlice'
 import { Slider } from '@/shared/Slider/Slider'
 import { Volume, Volume1, Volume2, VolumeX } from 'lucide-react'
-import { MutableRefObject, useRef } from 'react'
+import { RefObject, useRef } from 'react'
 
 interface ISoundVolumeSlider {
   className?: string
@@ -11,11 +11,12 @@ interface ISoundVolumeSlider {
 
 export default function SoundVolumeSlider({ className }: ISoundVolumeSlider) {
   const volume = useAppSelector((state) => state.volume.value)
-  const restoreVolumeRef: MutableRefObject<number> = useRef(volume)
+  const restoreVolumeRef: RefObject<number> = useRef(volume)
   const dispatch = useAppDispatch()
 
   function onVolumechange(value: Array<number>) {
-    dispatch(setVolume(value[0]))
+    const nextVolume = value[0]
+    if (nextVolume !== undefined) dispatch(setVolume(nextVolume))
   }
 
   function onMuteVolume() {

@@ -1,19 +1,7 @@
-import {
-  type JestConfigWithTsJest,
-  createDefaultPreset,
-  pathsToModuleNameMapper,
-} from 'ts-jest'
-import { compilerOptions } from './tsconfig.json'
+import type { Config } from 'jest'
 
-const defaultPreset = createDefaultPreset()
-
-const jestConfig: JestConfigWithTsJest = {
+export default {
   preset: 'ts-jest',
   testEnvironment: 'node',
-  roots: ['<rootDir>'],
-  modulePaths: [compilerOptions.baseUrl],
-  moduleNameMapper: pathsToModuleNameMapper(compilerOptions.paths),
-  ...defaultPreset,
-}
-
-export default jestConfig
+  roots: ['<rootDir>/src'],
+} satisfies Config

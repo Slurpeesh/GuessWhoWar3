@@ -28,7 +28,7 @@ describe('getAudioFiles', () => {
       { name: 'file4.mp3', isDirectory: () => false },
     ]
 
-    mockReaddir.mockImplementation((dirPath: string, options) => {
+    mockReaddir.mockImplementation((dirPath: string) => {
       if (dirPath === mockDir) {
         return Promise.resolve(mockFiles)
       } else if (dirPath === path.join(mockDir, 'subdir')) {
@@ -50,7 +50,7 @@ describe('getAudioFiles', () => {
     ]
     const mockSubFiles = [{ name: 'file2.mp3', isDirectory: () => false }]
 
-    mockReaddir.mockImplementation((dirPath: string, options) => {
+    mockReaddir.mockImplementation((dirPath: string) => {
       if (dirPath === mockDir) {
         return Promise.resolve(mockFiles)
       } else if (dirPath === path.join(mockDir, 'subdir')) {

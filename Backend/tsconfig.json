@@ -1,24 +1,26 @@
 {
   "compilerOptions": {
     "outDir": "dist",
-    "noImplicitAny": true,
-    "module": "CommonJS",
+    "module": "Node16",
     "strict": true,
     "target": "ES6",
     "allowJs": true,
-    "moduleResolution": "Node",
-    "allowSyntheticDefaultImports": true,
-    "esModuleInterop": true,
+    "moduleResolution": "Node16",
+    "isolatedModules": true,
+    "types": [
+      "node",
+      "jest"
+    ],
     "resolveJsonModule": true,
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["../*"]
-    }
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmitOnError": true,
+    "rootDir": "./src"
   },
-  "include": ["./src/"],
-  "ts-node": {
-    "compilerOptions": {
-      "module": "CommonJS"
-    }
-  }
+  "include": [
+    "./src/"
+  ]
 }

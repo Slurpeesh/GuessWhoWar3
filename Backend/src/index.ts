@@ -61,9 +61,7 @@ io.on('connection', (socket) => {
           rooms.delete(roomId)
         } else if (client) {
           let clients = room.clients
-          room.clients = clients.filter((client) => {
-            if (client) return client.id !== socket.id
-          })
+          room.clients = clients.filter((client) => client.id !== socket.id)
           clients = room.clients
           socket.leave(roomId)
           io.to(roomId).emit('playerData', clients)
@@ -82,7 +80,7 @@ io.on('connection', (socket) => {
     if (rooms.has(roomConfig.id)) {
       socket.emit('roomExists')
     } else {
-      rooms.set(roomConfig.id, {
+      const room: IRoomsMapValue = {
         clients: [
           { id: socket.id, name, role: 'host', isSynced: true, points: 0 },
         ],
@@ -95,9 +93,10 @@ io.on('connection', (socket) => {
           answer: '',
           guesses: [{ socketId: socket.id, isCorrect: null }],
         },
-      })
+      }
+      rooms.set(roomConfig.id, room)
       socket.data.room = roomConfig.id
-      const clients = rooms.get(roomConfig.id)!.clients
+      const clients = room.clients
       socket.join(roomConfig.id)
       io.to(roomConfig.id).emit('playerData', clients)
       socket.emit('stageConfirm', 'lobby')
@@ -105,12 +104,12 @@ io.on('connection', (socket) => {
   })
 
   socket.on('joinGame', (name: string, roomId) => {
-    if (!rooms.has(roomId)) {
+    const room = rooms.get(roomId)
+    if (!room) {
       socket.emit('noSuchRoom')
-    } else if (rooms.get(roomId)!.isGameStarted) {
+    } else if (room.isGameStarted) {
       socket.emit('gameAlreadyStarted')
     } else {
-      const room = rooms.get(roomId) as IRoomsMapValue
       const clients = room.clients
       const guesses = room.currentRound.guesses
       const maxPlayers = room.maxPlayers
@@ -145,12 +144,10 @@ io.on('connection', (socket) => {
     } else {
       const room = rooms.get(roomId)
       if (room !== undefined) {
-        let clients = rooms.get(roomId)!.clients
-        const client = room.clients.find((client) => client.id === socket.id)!
-        rooms.get(roomId)!.clients = clients.filter((client) => {
-          if (client) return client.id !== userId
-        })
-        clients = rooms.get(roomId)!.clients
+        const client = room.clients.find((client) => client.id === socket.id)
+        if (!client) return
+        room.clients = room.clients.filter((client) => client.id !== userId)
+        const clients = room.clients
         socket.leave(roomId)
         io.to(roomId).emit('playerData', clients)
         io.to(roomId).emit('playerLeft', client.name, 'left')
@@ -162,34 +159,38 @@ io.on('connection', (socket) => {
 
   socket.on('startGame', () => {
     const roomId = socket.data.room
-    const clients = rooms.get(roomId)!.clients
-    rooms.get(roomId)!.isGameStarted = true
+    const room = rooms.get(roomId)
+    if (!room) return
+    const clients = room.clients
+    room.isGameStarted = true
     setClientsUnsynced(clients)
     io.to(roomId).emit('gameStarted', clients)
   })
 
   socket.on('getSoundForRound', async () => {
     const roomId = socket.data.room
-    if (!rooms.has(roomId)) {
-      return
-    }
+    const room = rooms.get(roomId)
+    if (!room) return
     let audioFilePath: string
-    if (rooms.get(roomId)!.currentRound.sound) {
-      audioFilePath = rooms.get(roomId)!.currentRound.sound
+    if (room.currentRound.sound) {
+      audioFilePath = room.currentRound.sound
     } else {
       const sounds = await audioFiles
       const sound = sounds[Math.floor(Math.random() * sounds.length)]
+      if (!sound) return
+      if (rooms.get(roomId) !== room) return
       const match = sound.match(/([^\d\\\/]*)\d+\.aac$/)
-      if (match) {
-        rooms.get(roomId)!.currentRound.answer = match[1]
+      if (match?.[1]) {
+        room.currentRound.answer = match[1]
       } else {
         throw Error('Wrong aac name')
       }
       audioFilePath = path.join(directoryPath, sound)
-      rooms.get(roomId)!.currentRound.sound = audioFilePath
+      room.currentRound.sound = audioFilePath
     }
-    const clients = rooms.get(roomId)!.clients
-    const client = clients.filter((client) => client.id === socket.id)[0]
+    const clients = room.clients
+    const client = clients.find((client) => client.id === socket.id)
+    if (!client) return
     setClientSynced(client)
 
     if (areClientsSynced(clients)) {
@@ -206,7 +207,8 @@ io.on('connection', (socket) => {
 
   socket.on('roundAnswer', (answer: string) => {
     const roomId = socket.data.room
-    const room = rooms.get(roomId) as IRoomsMapValue
+    const room = rooms.get(roomId)
+    if (!room) return
     const rightAnswer = room.currentRound.answer
     const clients = room.clients
     const client = clients.find((client) => client.id === socket.id)
@@ -236,7 +238,8 @@ io.on('connection', (socket) => {
 
   socket.on('toLobby', () => {
     const roomId = socket.data.room
-    const room = rooms.get(roomId) as IRoomsMapValue
+    const room = rooms.get(roomId)
+    if (!room) return
     const clients = room.clients
     room.isGameStarted = false
     room.currentRound.value = 1

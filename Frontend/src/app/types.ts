@@ -10,7 +10,7 @@ export interface ServerToClientEvents {
   roomIsFull: () => void
   roomConfig: (roomConfig: IRoomConfig) => void
   gameStarted: () => void
-  soundForRound: (sound: Buffer) => void
+  soundForRound: (sound: ArrayBuffer) => void
   roundEnd: (
     rightAnswer: string,
     isGameEnded: boolean,
