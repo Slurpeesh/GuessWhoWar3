@@ -67,6 +67,16 @@ export function useGameSession() {
   }, [volume])
 
   useEffect(() => {
+    let generation = 0
+    let soundUrl: string | null = null
+    function cancelSessionWork() {
+      generation += 1
+      soundForRoundController?.abort()
+      endSoundController?.abort()
+      audioForRoundRef.current?.pause()
+      if (soundUrl !== null) URL.revokeObjectURL(soundUrl)
+      soundUrl = null
+    }
     let soundForRoundController: AbortController | null = null
     let endSoundController: AbortController | null = null
     function onConnect() {
@@ -76,6 +86,7 @@ export function useGameSession() {
 
     function onDisconnect() {
       dispatch(setConnected(false))
+      onPlayerData([])
     }
 
     function scrollChatToBottom(force = false) {
@@ -101,12 +112,7 @@ export function useGameSession() {
     function onPlayerData(players: Array<IPlayer>) {
       dispatch(setPlayers(players))
       if (players.length === 0) {
-        if (soundForRoundController !== null) {
-          soundForRoundController.abort()
-        }
-        if (endSoundController !== null) {
-          endSoundController.abort()
-        }
+        cancelSessionWork()
         dispatch(setStage('init'))
         dispatch(setRoundInit())
         dispatch(deleteMessages())
@@ -150,15 +156,19 @@ export function useGameSession() {
     }
 
     async function onSoundForRound(sound: ArrayBuffer) {
+      cancelSessionWork()
+      const activeGeneration = generation
       soundForRoundController = new AbortController()
       const signal = soundForRoundController.signal
       const audioBlob = new Blob([sound], { type: 'audio/aac' })
       const audioUrl = URL.createObjectURL(audioBlob)
+      soundUrl = audioUrl
       const audio = new Audio(audioUrl)
       audioForRoundRef.current = audio
       audio.volume = volumeRef.current
       try {
         await waitAndPlaySound(audio, ROUND_AUDIO_DELAY_MS, signal)
+        if (generation !== activeGeneration) return
         dispatch(setRoundSound(audioUrl))
         dispatch(setRoundStarted(true))
       } catch (error) {
@@ -170,10 +180,7 @@ export function useGameSession() {
 
     function revealAnswerFor(timeout: number): Promise<void> {
       return new Promise<void>((resolve) => {
-        setTimeout(() => {
-          dispatch(setRightAnswer(''))
-          resolve()
-        }, timeout)
+        setTimeout(resolve, timeout)
       })
     }
 
@@ -183,10 +190,13 @@ export function useGameSession() {
       _guesses: Array<IGuesses>,
       clients: Array<IPlayer>
     ) {
+      const activeGeneration = generation
       const hasScoredPoints = clients.some((client) => client.points > 0)
       dispatch(setRightAnswer(rightAnswer))
       dispatch(setPlayers(clients))
       await revealAnswerFor(ANSWER_REVEAL_MS)
+      if (generation !== activeGeneration) return
+      dispatch(setRightAnswer(''))
       if (isGameEnded) {
         dispatch(setStage('results'))
         dispatch(setRound(FIRST_ROUND))
@@ -209,9 +219,7 @@ export function useGameSession() {
     }
 
     function onTransferToLobby() {
-      if (endSoundController !== null) {
-        endSoundController.abort()
-      }
+      cancelSessionWork()
       dispatch(setNullifyPoints())
       dispatch(setRoundInit(roundDurationRef.current))
       currentRound.current = FIRST_ROUND
@@ -252,8 +260,7 @@ export function useGameSession() {
     socket.connect()
 
     return () => {
-      soundForRoundController?.abort()
-      endSoundController?.abort()
+      cancelSessionWork()
       socket.disconnect()
       socket.off('connect', onConnect)
       socket.off('disconnect', onDisconnect)

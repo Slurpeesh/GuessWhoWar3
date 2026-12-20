@@ -15,6 +15,7 @@ export interface IRoomsMapValue {
   maxPlayers: number
   roundDuration: number
   isGameStarted: boolean
+  phase: 'lobby' | 'loading' | 'reading' | 'answering' | 'results'
   currentRound: IRound
 }
 

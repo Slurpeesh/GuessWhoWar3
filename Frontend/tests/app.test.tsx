@@ -187,3 +187,38 @@ describe('server events', () => {
   })
 
 })
+
+
+describe('session cancellation regressions', () => {
+  it.each([true, false])('does not advance an old round after the room closes (final=%s)', async final => {
+    vi.useFakeTimers()
+    const { store } = mount()
+    let pending!: Promise<void>
+    act(() => { pending = serverEvent('roundEnd', 'Footman', final, [], players) })
+    await act(() => serverEvent('playerData', []))
+    socket.emit.mockClear()
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); await pending })
+    expect(store.getState().stage.value).toBe('init')
+    expect(store.getState().round.value.currentRound).toBe(1)
+    expect(socket.emit).not.toHaveBeenCalledWith('getSoundForRound')
+  })
+
+  it('clears a lost session on disconnect', async () => {
+    const { store, router } = mount()
+    await act(() => serverEvent('stageConfirm', 'lobby'))
+    await act(() => serverEvent('gameStarted'))
+    await act(() => serverEvent('disconnect'))
+    await act(() => serverEvent('connect'))
+    expect(store.getState().stage.value).toBe('init')
+    expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('releases audio URLs when replacing the sound and closing the room', async () => {
+    mount()
+    await act(() => serverEvent('soundForRound', new ArrayBuffer(4)))
+    await act(() => serverEvent('soundForRound', new ArrayBuffer(4)))
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1)
+    await act(() => serverEvent('playerData', []))
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2)
+  })
+})

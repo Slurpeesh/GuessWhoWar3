@@ -228,6 +228,7 @@ describe('rounds', () => {
     app.dependencies.audioFiles = Promise.resolve([])
     host = app.connect('host')
     await host.trigger('hostGame', 'Host', config)
+    await host.trigger('startGame')
     await host.trigger('getSoundForRound')
     expect(app.readAudio).not.toHaveBeenCalled()
     expect(room().currentRound.sound).toBe('')
@@ -238,6 +239,7 @@ describe('rounds', () => {
     app.dependencies.audioFiles = new Promise((done) => { resolve = done })
     host = app.connect('host')
     await host.trigger('hostGame', 'Host', config)
+    await host.trigger('startGame')
     const request = host.trigger('getSoundForRound')
     app.rooms.delete('room')
     resolve(['Footman1.aac'])
@@ -249,6 +251,7 @@ describe('rounds', () => {
     app.dependencies.audioFiles = Promise.resolve(['invalid.aac'])
     host = app.connect('host')
     await host.trigger('hostGame', 'Host', config)
+    await host.trigger('startGame')
     await expect(host.trigger('getSoundForRound')).rejects.toThrow('Wrong aac name')
   })
 
@@ -257,6 +260,7 @@ describe('rounds', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     app.readAudio.mockImplementation((_file, callback) => callback(error, Buffer.alloc(0)))
     await host.trigger('hostGame', 'Host', config)
+    await host.trigger('startGame')
     await host.trigger('getSoundForRound')
     expect(log).toHaveBeenCalledWith('Error reading file:', error)
     expect(app.broadcast).not.toHaveBeenCalledWith('soundForRound', expect.anything())
@@ -271,5 +275,104 @@ describe('rounds', () => {
     expect(app.readAudio).not.toHaveBeenCalled()
     expect(log).toHaveBeenCalledOnce()
     expect(room().clients[0]?.points).toBe(0)
+  })
+})
+
+
+describe('review regressions', () => {
+  it('rejects malformed configuration without throwing', async () => {
+    await expect(host.trigger('hostGame', 'Host', null as unknown as typeof config)).resolves.toBeUndefined()
+    expect(app.rooms.size).toBe(0)
+  })
+
+  it('uses server membership instead of the claimed leave role and identity', async () => {
+    await lobby()
+    await guest.trigger('leaveLobby', 'host', 'host')
+    expect(room().clients.map(client => client.id)).toEqual(['host'])
+  })
+
+  it('rejects player attempts to start or reset the game', async () => {
+    await lobby()
+    await guest.trigger('startGame')
+    expect(room().isGameStarted).toBe(false)
+    room().clients[0]!.points = 3
+    await guest.trigger('toLobby')
+    expect(room().clients[0]!.points).toBe(3)
+  })
+
+  it('makes duplicate joins idempotent', async () => {
+    await lobby()
+    await guest.trigger('joinGame', 'Guest', config.id)
+    expect(room().clients).toHaveLength(2)
+    expect(room().currentRound.guesses).toHaveLength(2)
+  })
+
+  it('ignores answers outside an active round', async () => {
+    await lobby()
+    await host.trigger('roundAnswer', 'Footman')
+    expect(room().clients[0]!.points).toBe(0)
+  })
+
+  it('accepts only one exact answer per player and handles invalid payloads', async () => {
+    await lobby()
+    await host.trigger('startGame')
+    await host.trigger('getSoundForRound')
+    await guest.trigger('getSoundForRound')
+    await expect(host.trigger('roundAnswer', null as unknown as string)).resolves.toBeUndefined()
+    await host.trigger('roundAnswer', 'Footman')
+    await host.trigger('roundAnswer', 'Footman')
+    await guest.trigger('roundAnswer', 'Footman Grunt')
+    expect(room().clients.map(client => client.points)).toEqual([1, 0])
+  })
+
+  it.each(['Footman', 'Footman Grunt'])('does not overcount or accept composite answers: %s', async answer => {
+    await lobby()
+    await host.trigger('startGame')
+    await host.trigger('getSoundForRound')
+    await guest.trigger('getSoundForRound')
+    await host.trigger('roundAnswer', answer)
+    await host.trigger('roundAnswer', answer)
+    expect(room().clients[0]!.points).toBe(answer === 'Footman' ? 1 : 0)
+  })
+
+  it('lets only the host reset scores', async () => {
+    await lobby()
+    room().clients[0]!.points = 3
+    await guest.trigger('toLobby')
+    expect(room().clients[0]!.points).toBe(3)
+  })
+
+  it.each(['leave', 'disconnect'] as const)('finishes loading and answers when the pending guest chooses %s', async action => {
+    await lobby()
+    await host.trigger('startGame')
+    await host.trigger('getSoundForRound')
+    if (action === 'leave') await guest.trigger('leaveLobby', 'guest', 'player')
+    else await guest.disconnect()
+    expect(app.broadcast).toHaveBeenCalledWith('soundForRound', expect.any(Buffer))
+    await host.trigger('roundAnswer', 'Footman')
+    expect(app.broadcast).toHaveBeenCalledWith('roundEnd', 'Footman', false, expect.any(Array), room().clients)
+  })
+
+  it('finishes the round if the only player still owing an answer disconnects', async () => {
+    await lobby()
+    await host.trigger('startGame')
+    await host.trigger('getSoundForRound')
+    await guest.trigger('getSoundForRound')
+    await host.trigger('roundAnswer', 'Footman')
+    await guest.disconnect()
+    expect(app.broadcast).toHaveBeenCalledWith('roundEnd', 'Footman', false, expect.any(Array), room().clients)
+  })
+
+  it('does not publish stale audio into a replacement room', async () => {
+    let complete!: Parameters<NonNullable<GameDependencies['readAudio']>>[1]
+    app.readAudio.mockImplementation((_file, callback) => { complete = callback })
+    await host.trigger('hostGame', 'Host', config)
+    await host.trigger('startGame')
+    await host.trigger('getSoundForRound')
+    await host.trigger('leaveLobby', 'host', 'host')
+    await guest.trigger('hostGame', 'Guest', config)
+    app.broadcast.mockClear()
+    complete(null, Buffer.from('old'))
+    expect(app.broadcast).not.toHaveBeenCalledWith('soundForRound', expect.anything())
   })
 })

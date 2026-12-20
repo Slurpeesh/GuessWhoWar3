@@ -19,8 +19,13 @@ export default function ShareCopyButton() {
     clearTimeout(timeoutID.current)
   }, [])
 
-  function onCopyButtonClick() {
-    navigator.clipboard.writeText(roomConfig.id)
+  async function onCopyButtonClick() {
+    try {
+      await navigator.clipboard.writeText(roomConfig.id)
+    } catch {
+      setCopied(false)
+      return
+    }
     setCopied(true)
     if (timeoutID.current) {
       clearTimeout(timeoutID.current)

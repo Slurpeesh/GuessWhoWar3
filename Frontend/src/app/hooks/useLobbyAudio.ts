@@ -63,8 +63,8 @@ export function useLobbyAudio() {
           roundAudioRef.current = null
         }
         timesUpAudio.volume = volume
-        await waitAndPlaySound(timesUpAudio)
         socket.emit('roundAnswer', round.chosenUnit)
+        waitAndPlaySound(timesUpAudio).catch(console.error)
         remainingTimeRef.current = roundDuration
         dispatch(setTimeLeft(roundDuration))
       }
