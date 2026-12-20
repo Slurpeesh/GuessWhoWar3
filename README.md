@@ -33,12 +33,12 @@ Open <http://127.0.0.1:3000>. Backend health check: <http://127.0.0.1:6122/healt
 
 ## Playing
 
-1. Choose **Host**, enter your name, round count, and player limit (including the host).
+1. Choose **Host**, enter your name, round count, round time (1-300 seconds), and player limit (including the host).
 2. Share the room ID. Other players choose **Join** and enter it; separate browser tabs work for local testing.
 3. Press **Start**, listen, and select a unit. Answers are submitted when the timer expires. **Repeat sound** replays the clip.
 4. Each correct answer earns one point. After the results, the host can select **To lobby**.
 
-Rounds allow 5 seconds in development builds and 20 seconds in production builds. Players cannot join an active game. Host disconnection closes the room; restarting Backend clears all rooms and scores.
+The host chooses the round time; defaults are 5 seconds in development builds and 20 seconds in production builds. Players cannot join an active game. Host disconnection closes the room; restarting Backend clears all rooms and scores.
 
 ## Configuration
 

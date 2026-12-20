@@ -13,6 +13,7 @@ export interface IRoomsMapValue {
   clients: Array<IPlayer>
   rounds: number
   maxPlayers: number
+  roundDuration: number
   isGameStarted: boolean
   currentRound: IRound
 }
@@ -21,6 +22,7 @@ export interface IRoomConfig {
   id: string
   rounds: number
   maxPlayers: number
+  roundDuration: number
 }
 
 export interface IPlayer {
@@ -41,6 +43,7 @@ export interface ServerToClientEvents {
   noSuchRoom: () => void
   gameAlreadyStarted: () => void
   roomIsFull: () => void
+  invalidRoomConfig: () => void
   roomConfig: (roomConfig: IRoomConfig) => void
   gameStarted: (clients: Array<IPlayer>) => void
   soundForRound: (sound: Buffer) => void

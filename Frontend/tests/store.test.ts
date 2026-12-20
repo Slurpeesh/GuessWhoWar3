@@ -4,7 +4,7 @@ import { createAppStore } from '@/app/store'
 import { addMessage, deleteMessages, setAllSeen, selectMessages } from '@/app/store/slices/messagesSlice'
 import { addPlayer, setPlayers, setNullifyPoints, selectLobbyPlayers } from '@/app/store/slices/lobbyPlayers'
 import { setChosenUnit, setRightAnswer, setRound, setRoundInit, setRoundSound, setRoundStarted, setTimeLeft, selectRound } from '@/app/store/slices/roundSlice'
-import { setRoomId, setRoomMaxPlayers, setRoomRounds, selectRoomConfig } from '@/app/store/slices/roomConfigSlice'
+import { setRoomId, setRoomMaxPlayers, setRoomRounds, setRoundDuration, selectRoomConfig } from '@/app/store/slices/roomConfigSlice'
 import { setRole, setUserId, changeUserName, selectUser } from '@/app/store/slices/userSlice'
 import { setVolume, selectVolume } from '@/app/store/slices/volumeSlice'
 import { setDark, setLight, selectTheme } from '@/app/store/slices/themeSlice'
@@ -54,8 +54,8 @@ describe('application store', () => {
 
   it('updates room configuration', () => {
     const store = createAppStore()
-    store.dispatch(setRoomId('room')); store.dispatch(setRoomMaxPlayers(4)); store.dispatch(setRoomRounds(3))
-    expect(selectRoomConfig(store.getState())).toEqual({ id: 'room', maxPlayers: 4, rounds: 3 })
+    store.dispatch(setRoomId('room')); store.dispatch(setRoomMaxPlayers(4)); store.dispatch(setRoomRounds(3)); store.dispatch(setRoundDuration(30))
+    expect(selectRoomConfig(store.getState())).toEqual({ id: 'room', maxPlayers: 4, rounds: 3, roundDuration: 30 })
   })
 
   it('persists user name and volume, and clears the user role', () => {

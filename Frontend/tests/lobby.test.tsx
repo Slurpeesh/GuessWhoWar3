@@ -8,6 +8,7 @@ vi.mock('@/app/socket', () => import('./socket'))
 vi.mock('@/app/lib/utils', async (original) => ({ ...await original<typeof import('@/app/lib/utils')>(), waitAndPlaySound: vi.fn().mockResolvedValue(undefined) }))
 import { socket } from './socket'
 import { createAppStore } from '@/app/store'
+import { setRoundDuration } from '@/app/store/slices/roomConfigSlice'
 import { setStage } from '@/app/store/slices/stageSlice'
 import { setRole, setUserId } from '@/app/store/slices/userSlice'
 import { setDevice } from '@/app/store/slices/deviceSlice'
@@ -20,8 +21,9 @@ function Shell() {
   const scroll = useRef<HTMLDivElement | null>(null)
   return <Outlet context={scroll} />
 }
-function mount(stage: 'init' | 'lobby' | 'game' | 'results' = 'lobby', role: 'host' | 'player' | null = 'host', mobile = false) {
+function mount(stage: 'init' | 'lobby' | 'game' | 'results' = 'lobby', role: 'host' | 'player' | null = 'host', mobile = false, roundDuration = 20) {
   const store = createAppStore()
+  store.dispatch(setRoundDuration(roundDuration))
   store.dispatch(setStage(stage)); store.dispatch(setRole(role)); store.dispatch(setUserId('self'))
   store.dispatch(setPlayers([{ id: 'self', name: 'Alice', role: 'host', points: 2 }, { id: 'guest', name: 'Bob', role: 'player', points: 0 }]))
   if (mobile) store.dispatch(setDevice('mobile'))
@@ -91,6 +93,23 @@ describe('lobby controls', () => {
     expect(store.getState().round.value.started).toBe(false)
     expect(store.getState().round.value.timeLeft).toBe(20)
   })
+  it.each([1, 7, 30])('uses the configured %s seconds in every round', async (duration) => {
+    vi.useFakeTimers()
+    const { store } = mount('game', 'player', false, duration)
+    await act(async () => {})
+    act(() => { store.dispatch(setChosenUnit('Footman')); store.dispatch(setRoundStarted(true)) })
+    expect(store.getState().round.value.timeLeft).toBe(duration)
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(store.getState().round.value.timeLeft).toBe(duration - 1)
+    await act(() => vi.advanceTimersByTimeAsync(duration * 1000))
+    expect(socket.emit).toHaveBeenCalledWith('roundAnswer', 'Footman')
+    expect(store.getState().round.value.timeLeft).toBe(duration)
+    act(() => { store.dispatch(setRoundStarted(true)) })
+    expect(store.getState().round.value.timeLeft).toBe(duration)
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(store.getState().round.value.timeLeft).toBe(duration - 1)
+  })
+
   it('replays the current sound and ignores replay without a URL', async () => {
     const { store } = mount('game')
     await act(async () => {})

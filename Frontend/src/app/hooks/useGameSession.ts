@@ -19,11 +19,13 @@ import { setConnected } from '../store/slices/isConnectedSlice'
 import { setNullifyPoints, setPlayers } from '../store/slices/lobbyPlayers'
 import { addMessage, deleteMessages } from '../store/slices/messagesSlice'
 import {
+  setRoundDuration,
   setRoomId,
   setRoomMaxPlayers,
   setRoomRounds,
 } from '../store/slices/roomConfigSlice'
 import {
+  setTimeLeft,
   setRightAnswer,
   setRound,
   setRoundInit,
@@ -40,6 +42,8 @@ export function useGameSession() {
   const volume = useAppSelector((state) => state.volume.value)
   const initialRound = useAppSelector((state) => state.round.value.currentRound)
   const chatMobileModal = useAppSelector((state) => state.chatMobileModal.value)
+  const roundDuration = useAppSelector((state) => state.roomConfig.value.roundDuration)
+  const roundDurationRef = useRef(roundDuration)
   const currentRound = useRef(initialRound)
   const audioForRoundRef = useRef<HTMLAudioElement | null>(null)
   const endAudioRef = useRef(endAudio)
@@ -48,6 +52,10 @@ export function useGameSession() {
   const scrollAreaRef = useRef<HTMLDivElement | null>(null)
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    roundDurationRef.current = roundDuration
+  }, [roundDuration])
 
   useEffect(() => {
     volumeRef.current = volume
@@ -125,14 +133,19 @@ export function useGameSession() {
     const onNoSuchRoom = () => showTemporaryError('No such room')
     const onGameAlreadyStarted = () => showTemporaryError('Game already started')
     const onRoomIsFull = () => showTemporaryError('Room is full')
+    const onInvalidRoomConfig = () => showTemporaryError('Invalid round time')
 
-    function onRoomConfig({ id, maxPlayers, rounds }: IRoomConfig) {
+    function onRoomConfig({ id, maxPlayers, rounds, roundDuration }: IRoomConfig) {
       dispatch(setRoomId(id))
       dispatch(setRoomRounds(rounds))
       dispatch(setRoomMaxPlayers(maxPlayers))
+      dispatch(setRoundDuration(roundDuration))
+      dispatch(setTimeLeft(roundDuration))
+      roundDurationRef.current = roundDuration
     }
 
     function onGameStarted() {
+      dispatch(setTimeLeft(roundDurationRef.current))
       dispatch(setStage('game'))
     }
 
@@ -200,7 +213,7 @@ export function useGameSession() {
         endSoundController.abort()
       }
       dispatch(setNullifyPoints())
-      dispatch(setRoundInit())
+      dispatch(setRoundInit(roundDurationRef.current))
       currentRound.current = FIRST_ROUND
       dispatch(setStage('lobby'))
     }
@@ -227,6 +240,7 @@ export function useGameSession() {
     socket.on('noSuchRoom', onNoSuchRoom)
     socket.on('gameAlreadyStarted', onGameAlreadyStarted)
     socket.on('roomIsFull', onRoomIsFull)
+    socket.on('invalidRoomConfig', onInvalidRoomConfig)
     socket.on('roomConfig', onRoomConfig)
     socket.on('gameStarted', onGameStarted)
     socket.on('soundForRound', onSoundForRound)
@@ -250,6 +264,7 @@ export function useGameSession() {
       socket.off('noSuchRoom', onNoSuchRoom)
       socket.off('gameAlreadyStarted', onGameAlreadyStarted)
       socket.off('roomIsFull', onRoomIsFull)
+      socket.off('invalidRoomConfig', onInvalidRoomConfig)
       socket.off('roomConfig', onRoomConfig)
       socket.off('gameStarted', onGameStarted)
       socket.off('soundForRound', onSoundForRound)

@@ -24,9 +24,9 @@ describe('host form', () => {
   it('creates a room with the selected settings', async () => {
     const user = userEvent.setup()
     const { store } = renderApp(<HostPage />)
-    change('Your name:', 'Alice'); change('Rounds:', '3'); change('Max players:', '4')
+    change('Your name:', 'Alice'); change('Rounds:', '3'); change('Max players:', '4'); change('Round time (seconds):', '30')
     await user.click(screen.getByRole('button', { name: 'Host' }))
-    expect(socket.emit).toHaveBeenCalledExactlyOnceWith('hostGame', 'Alice', { id: store.getState().roomConfig.value.id, rounds: 3, maxPlayers: 4 })
+    expect(socket.emit).toHaveBeenCalledExactlyOnceWith('hostGame', 'Alice', { id: store.getState().roomConfig.value.id, rounds: 3, maxPlayers: 4, roundDuration: 30 })
     expect(store.getState().user.value.role).toBe('host')
   })
   it.each(['name', 'rounds', 'players'])('rejects invalid %s', (field) => {
@@ -35,6 +35,24 @@ describe('host form', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Host' }))
     expect(socket.emit).not.toHaveBeenCalled()
   })
+  it.each(['', '0', '-1', '301', '1.5'])('rejects invalid round time %j', (value) => {
+    renderApp(<HostPage />)
+    const duration = screen.getByRole('spinbutton', { name: 'Round time (seconds):' })
+    fireEvent.change(duration, { target: { value } })
+    const form = duration.closest('form')
+    if (!form) throw new Error('Missing host form')
+    fireEvent.submit(form)
+    expect(socket.emit).not.toHaveBeenCalled()
+    expect(screen.getByText('Round time must be a whole number between 1 and 300 seconds')).toBeVisible()
+  })
+
+  it.each(['1', '300'])('accepts round time boundary %s', (value) => {
+    renderApp(<HostPage />)
+    change('Round time (seconds):', value)
+    fireEvent.click(screen.getByRole('button', { name: 'Host' }))
+    expect(socket.emit).toHaveBeenCalledWith('hostGame', expect.any(String), expect.objectContaining({ roundDuration: Number(value) }))
+  })
+
   it('filters non-digit round and player limits', () => {
     const { store } = renderApp(<HostPage />)
     change('Rounds:', '2x'); change('Max players:', '3x')

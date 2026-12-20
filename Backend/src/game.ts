@@ -1,3 +1,4 @@
+import { isValidRoundDuration } from './roundDuration'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Server, Socket } from 'socket.io'
@@ -51,12 +52,17 @@ export function registerGameHandlers(
     if (rooms.has(roomConfig.id)) {
       socket.emit('roomExists')
     } else {
+      if (!isValidRoundDuration(roomConfig.roundDuration)) {
+        socket.emit('invalidRoomConfig')
+        return
+      }
       const room: IRoomsMapValue = {
         clients: [
           { id: socket.id, name, role: 'host', isSynced: true, points: 0 },
         ],
         rounds: roomConfig.rounds,
         maxPlayers: roomConfig.maxPlayers,
+        roundDuration: roomConfig.roundDuration,
         isGameStarted: false,
         currentRound: {
           value: 1,
@@ -70,6 +76,12 @@ export function registerGameHandlers(
       const clients = room.clients
       socket.join(roomConfig.id)
       io.to(roomConfig.id).emit('playerData', clients)
+      socket.emit('roomConfig', {
+        id: roomConfig.id,
+        rounds: room.rounds,
+        maxPlayers: room.maxPlayers,
+        roundDuration: room.roundDuration,
+      })
       socket.emit('stageConfirm', 'lobby')
     }
   })
@@ -101,7 +113,7 @@ export function registerGameHandlers(
       socket.join(roomId)
       io.to(roomId).emit('playerData', clients)
       io.to(roomId).emit('playerJoined', name)
-      socket.emit('roomConfig', { id: roomId, maxPlayers, rounds })
+      socket.emit('roomConfig', { id: roomId, maxPlayers, rounds, roundDuration: room.roundDuration })
       socket.emit('stageConfirm', 'lobby')
     }
   })

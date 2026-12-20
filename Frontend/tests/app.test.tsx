@@ -44,7 +44,7 @@ describe('server events', () => {
 
   it.each([
     ['roomExists', 'Room already exists'], ['noSuchRoom', 'No such room'],
-    ['gameAlreadyStarted', 'Game already started'], ['roomIsFull', 'Room is full'],
+    ['gameAlreadyStarted', 'Game already started'], ['roomIsFull', 'Room is full'], ['invalidRoomConfig', 'Invalid round time'],
   ])('shows and dismisses %s', async (event, text) => {
     vi.useFakeTimers()
     mount()
@@ -56,10 +56,11 @@ describe('server events', () => {
 
   it('applies room settings and navigates to the confirmed stage', async () => {
     const { store, router } = mount()
-    await act(() => serverEvent('roomConfig', { id: 'room-42', rounds: 3, maxPlayers: 4 }))
-    expect(store.getState().roomConfig.value).toEqual({ id: 'room-42', rounds: 3, maxPlayers: 4 })
+    await act(() => serverEvent('roomConfig', { id: 'room-42', rounds: 3, maxPlayers: 4, roundDuration: 30 }))
+    expect(store.getState().roomConfig.value).toEqual({ id: 'room-42', rounds: 3, maxPlayers: 4, roundDuration: 30 })
     await act(() => serverEvent('stageConfirm', 'lobby'))
     expect(router.state.location.pathname).toBe('/lobby')
+    expect(store.getState().round.value.timeLeft).toBe(30)
     await act(() => serverEvent('gameStarted'))
     expect(store.getState().stage.value).toBe('game')
     await act(() => serverEvent('stageConfirm', 'init'))
@@ -132,6 +133,18 @@ describe('server events', () => {
     await act(() => serverEvent('transferToLobby'))
     expect(store.getState().stage.value).toBe('lobby')
     expect(store.getState().lobbyPlayers.value[0]?.points).toBe(0)
+  })
+
+  it('preserves the host duration when returning to the lobby and starting again', async () => {
+    const { store } = mount()
+    await act(() => serverEvent('roomConfig', { id: 'custom', rounds: 2, maxPlayers: 3, roundDuration: 45 }))
+    await act(() => serverEvent('gameStarted'))
+    expect(store.getState().round.value.timeLeft).toBe(45)
+    act(() => { store.dispatch(setVolume(0.25)) })
+    await act(() => serverEvent('transferToLobby'))
+    expect(store.getState().round.value.timeLeft).toBe(45)
+    await act(() => serverEvent('gameStarted'))
+    expect(store.getState().round.value.timeLeft).toBe(45)
   })
 
   it('uses the mobile layout after a device change', () => {

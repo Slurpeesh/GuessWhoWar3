@@ -1,4 +1,5 @@
 import type { RootState } from '@/app/store'
+import { DEFAULT_ROUND_DURATION_SECONDS } from '@/app/lib/constants'
 import { IRoomConfig } from '@/global'
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 
@@ -7,13 +8,21 @@ export interface IRoomConfigSlice {
 }
 
 const initialState: IRoomConfigSlice = {
-  value: { id: Date.now().toString(), rounds: 1, maxPlayers: 1 },
+  value: {
+    id: Date.now().toString(),
+    rounds: 1,
+    maxPlayers: 1,
+    roundDuration: DEFAULT_ROUND_DURATION_SECONDS,
+  },
 }
 
 export const roomConfigSlice = createSlice({
   name: 'roomConfig',
   initialState,
   reducers: {
+    setRoundDuration: (state, action: PayloadAction<number>) => {
+      state.value.roundDuration = action.payload
+    },
     setRoomId: (state, action: PayloadAction<string>) => {
       state.value.id = action.payload
     },
@@ -26,7 +35,7 @@ export const roomConfigSlice = createSlice({
   },
 })
 
-export const { setRoomId, setRoomRounds, setRoomMaxPlayers } =
+export const { setRoomId, setRoomRounds, setRoomMaxPlayers, setRoundDuration } =
   roomConfigSlice.actions
 export const selectRoomConfig = (state: RootState) => state.roomConfig.value
 export default roomConfigSlice.reducer

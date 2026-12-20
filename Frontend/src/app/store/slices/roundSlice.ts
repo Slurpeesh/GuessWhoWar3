@@ -2,17 +2,17 @@ import type { RootState } from '@/app/store'
 import { IRound } from '@/global'
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 
-import { FIRST_ROUND, ROUND_DURATION_SECONDS } from '@/app/lib/constants'
+import { FIRST_ROUND, DEFAULT_ROUND_DURATION_SECONDS } from '@/app/lib/constants'
 
 export interface IRoundSlice {
   value: IRound
 }
 
-function createInitialRound(): IRound {
+function createInitialRound(duration = DEFAULT_ROUND_DURATION_SECONDS): IRound {
   return {
     currentRound: FIRST_ROUND,
     chosenUnit: '',
-    timeLeft: ROUND_DURATION_SECONDS,
+    timeLeft: duration,
     started: false,
     soundUrl: null,
     rightAnswer: '',
@@ -43,8 +43,8 @@ export const roundSlice = createSlice({
     setRightAnswer: (state, action: PayloadAction<string>) => {
       state.value.rightAnswer = action.payload
     },
-    setRoundInit: (state) => {
-      state.value = createInitialRound()
+    setRoundInit: (state, action: PayloadAction<number | undefined>) => {
+      state.value = createInitialRound(action.payload)
     },
   },
 })

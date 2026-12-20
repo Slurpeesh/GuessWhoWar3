@@ -4,7 +4,6 @@ import announceSounds from '../lib/announceSounds'
 import {
   COUNTDOWN_SECONDS,
   ROUND_AUDIO_DELAY_MS,
-  ROUND_DURATION_SECONDS,
   SECOND_MS,
 } from '../lib/constants'
 import { isAbortError, waitAndPlaySound } from '../lib/utils'
@@ -15,9 +14,10 @@ export function useLobbyAudio() {
   const round = useAppSelector((state) => state.round.value)
   const stage = useAppSelector((state) => state.stage.value)
   const volume = useAppSelector((state) => state.volume.value)
+  const roundDuration = useAppSelector((state) => state.roomConfig.value.roundDuration)
   const dispatch = useAppDispatch()
   const roundIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const remainingTimeRef = useRef(round.timeLeft)
+  const remainingTimeRef = useRef(roundDuration)
   const roundAudioRef = useRef<HTMLAudioElement | null>(null)
 
   const introAudio = useMemo(
@@ -42,6 +42,8 @@ export function useLobbyAudio() {
   useEffect(() => {
     const playRound = async () => {
       if (round.started) {
+        remainingTimeRef.current = roundDuration
+        dispatch(setTimeLeft(roundDuration))
         roundIntervalRef.current = setInterval(() => {
           if (remainingTimeRef.current < 1) {
             dispatch(setRoundStarted(false))
@@ -63,8 +65,8 @@ export function useLobbyAudio() {
         timesUpAudio.volume = volume
         await waitAndPlaySound(timesUpAudio)
         socket.emit('roundAnswer', round.chosenUnit)
-        remainingTimeRef.current = ROUND_DURATION_SECONDS
-        dispatch(setTimeLeft(ROUND_DURATION_SECONDS))
+        remainingTimeRef.current = roundDuration
+        dispatch(setTimeLeft(roundDuration))
       }
     }
 

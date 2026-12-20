@@ -7,6 +7,7 @@ export interface IRoomConfig {
   id: string
   rounds: number
   maxPlayers: number
+  roundDuration: number
 }
 
 export interface IPlayer {

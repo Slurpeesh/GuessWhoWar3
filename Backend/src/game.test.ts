@@ -31,7 +31,7 @@ function setup() {
   return { rooms, broadcast, socketsLeave, io, readAudio, dependencies, connect }
 }
 
-const config = { id: 'room', rounds: 2, maxPlayers: 3 }
+const config = { id: 'room', rounds: 2, maxPlayers: 3, roundDuration: 30 }
 let app: ReturnType<typeof setup>
 let host: ReturnType<ReturnType<typeof setup>['connect']>
 let guest: typeof host
@@ -56,13 +56,30 @@ beforeEach(() => {
 describe('lobby', () => {
   it('creates a room with a host, initial guesses and round settings', async () => {
     await host.trigger('hostGame', 'Host', config)
-    expect(room()).toMatchObject({ rounds: 2, maxPlayers: 3, isGameStarted: false,
+    expect(room()).toMatchObject({ rounds: 2, maxPlayers: 3, roundDuration: 30, isGameStarted: false,
       clients: [{ id: 'host', name: 'Host', role: 'host', points: 0, isSynced: true }],
       currentRound: { value: 1, sound: '', answer: '', guesses: [{ socketId: 'host', isCorrect: null }] } })
     expect(host.socket.data.room).toBe('room')
     expect(host.socket.join).toHaveBeenCalledWith('room')
     expect(host.socket.emit).toHaveBeenCalledWith('stageConfirm', 'lobby')
     expect(app.broadcast).toHaveBeenCalledWith('playerData', room().clients)
+  })
+
+  it('confirms the saved round time to the host', async () => {
+    await host.trigger('hostGame', 'Host', config)
+    expect(host.socket.emit).toHaveBeenCalledWith('roomConfig', config)
+  })
+
+  it.each([1, 300])('accepts round duration boundary %s', async (roundDuration) => {
+    await host.trigger('hostGame', 'Host', { ...config, roundDuration })
+    expect(room().roundDuration).toBe(roundDuration)
+  })
+
+  it.each([0, -1, 301, 1.5, NaN, Infinity, undefined, '30'])('rejects invalid round time %j from the client', async (duration) => {
+    await host.trigger('hostGame', 'Host', { ...config, roundDuration: duration as number })
+    expect(host.socket.emit).toHaveBeenCalledExactlyOnceWith('invalidRoomConfig')
+    expect(app.rooms.size).toBe(0)
+    expect(host.socket.join).not.toHaveBeenCalled()
   })
 
   it('does not overwrite an existing room', async () => {

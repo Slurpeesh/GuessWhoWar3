@@ -8,6 +8,7 @@ export interface ServerToClientEvents {
   noSuchRoom: () => void
   gameAlreadyStarted: () => void
   roomIsFull: () => void
+  invalidRoomConfig: () => void
   roomConfig: (roomConfig: IRoomConfig) => void
   gameStarted: () => void
   soundForRound: (sound: ArrayBuffer) => void
