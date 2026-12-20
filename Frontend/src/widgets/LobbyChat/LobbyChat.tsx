@@ -1,4 +1,5 @@
 import { useAppSelector } from '@/app/hooks/useActions'
+import { SYSTEM_SENDER_ID } from '@/app/lib/constants'
 import { cn } from '@/app/lib/utils'
 import { socket } from '@/app/socket'
 import Card from '@/entities/Card/Card'
@@ -38,16 +39,16 @@ const LobbyChat = forwardRef(function LobbyChat(
               >
                 <Card
                   className={cn('p-2 my-1 rounded-lg w-2/3 break-all', {
-                    'w-full': message.senderId === '-1',
+                    'w-full': message.senderId === SYSTEM_SENDER_ID,
                   })}
-                  innerClassName={message.senderId === '-1' ? 'bg-muted/50' : ''}
+                  innerClassName={message.senderId === SYSTEM_SENDER_ID ? 'bg-muted/50' : ''}
                 >
                   <li
                     className={cn('relative z-10', {
-                      'text-center': message.senderId === '-1',
+                      'text-center': message.senderId === SYSTEM_SENDER_ID,
                     })}
                   >
-                    {message.senderId === '-1' ? (
+                    {message.senderId === SYSTEM_SENDER_ID ? (
                       <span className="font-semibold">
                         {message.senderName}{' '}
                       </span>

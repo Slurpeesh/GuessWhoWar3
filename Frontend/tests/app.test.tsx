@@ -1,6 +1,6 @@
 import { act, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
-import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider, useOutletContext } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/app/socket', () => import('./socket'))
 vi.mock('@/app/lib/utils', async (original) => ({ ...await original<typeof import('@/app/lib/utils')>(), waitAndPlaySound: vi.fn().mockResolvedValue(undefined) }))
@@ -11,10 +11,17 @@ import { setVolume } from '@/app/store/slices/volumeSlice'
 import { setDevice } from '@/app/store/slices/deviceSlice'
 import { waitAndPlaySound } from '@/app/lib/utils'
 import App from '@/app/App'
+import type { RefObject } from 'react'
+import { mediaDeviceQueries } from '@/app/store/slices/deviceSlice'
+
+function ChatViewport() {
+  const scrollRef = useOutletContext<RefObject<HTMLDivElement | null>>()
+  return <div ref={scrollRef}>Home</div>
+}
 
 function mount() {
   const store = createAppStore()
-  const router = createMemoryRouter([{ path: '/', element: <App />, children: [{ index: true, element: <p>Home</p> }, { path: 'lobby', element: <p>Lobby</p> }] }])
+  const router = createMemoryRouter([{ path: '/', element: <App />, children: [{ index: true, element: <ChatViewport /> }, { path: 'lobby', element: <p>Lobby</p> }] }])
   return { store, router, ...render(<Provider store={store}><RouterProvider router={router} /></Provider>) }
 }
 const players = [{ id: 'self', name: 'Alice', role: 'host' as const, points: 2 }]
@@ -132,4 +139,38 @@ describe('server events', () => {
     act(() => { store.dispatch(setDevice('mobile')) })
     expect(screen.queryByRole('slider')).not.toBeInTheDocument()
   })
+  it('scrolls new messages near the bottom, preserves reading position, and always follows own messages', async () => {
+    vi.useFakeTimers()
+    mount()
+    const viewport = screen.getByText('Home')
+    Object.defineProperties(viewport, { scrollHeight: { value: 1000 }, clientHeight: { value: 200 } })
+    viewport.scrollTop = 750
+    await act(() => serverEvent('message', 'New message', 'other', 'Bob'))
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(viewport.scrollTop).toBe(1000)
+
+    viewport.scrollTop = 100
+    await act(() => serverEvent('message', 'Another message', 'other', 'Bob'))
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(viewport.scrollTop).toBe(100)
+
+    await act(() => serverEvent('message', 'My message', 'self', 'Alice'))
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(viewport.scrollTop).toBe(1000)
+  })
+
+  it('updates device detection when an outer breakpoint changes', () => {
+    const { store } = mount()
+    const query = mediaDeviceQueries.mobile
+    const listener: unknown = vi.mocked(query.addEventListener).mock.calls[0]?.[1]
+    if (typeof listener !== 'function') throw new Error('Missing media query listener')
+    Object.defineProperty(query, 'matches', { configurable: true, value: true })
+    try {
+      act(() => { listener(new Event('change')) })
+      expect(store.getState().device.value).toBe('mobile')
+    } finally {
+      Object.defineProperty(query, 'matches', { configurable: true, value: false })
+    }
+  })
+
 })

@@ -1,3 +1,4 @@
+import { COPY_FEEDBACK_MS } from '@/app/lib/constants'
 import { useAppSelector } from '@/app/hooks/useActions'
 import {
   Tooltip,
@@ -24,7 +25,7 @@ export default function ShareCopyButton() {
     if (timeoutID.current) {
       clearTimeout(timeoutID.current)
     }
-    timeoutID.current = setTimeout(() => setCopied(false), 3000)
+    timeoutID.current = setTimeout(() => setCopied(false), COPY_FEEDBACK_MS)
   }
 
   return (

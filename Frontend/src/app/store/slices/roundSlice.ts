@@ -1,23 +1,25 @@
-import { RootState } from '@/app/store'
+import type { RootState } from '@/app/store'
 import { IRound } from '@/global'
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 
-const isDev = import.meta.env.MODE === 'development'
+import { FIRST_ROUND, ROUND_DURATION_SECONDS } from '@/app/lib/constants'
 
 export interface IRoundSlice {
   value: IRound
 }
 
-const initialState: IRoundSlice = {
-  value: {
-    currentRound: 1,
+function createInitialRound(): IRound {
+  return {
+    currentRound: FIRST_ROUND,
     chosenUnit: '',
-    timeLeft: isDev ? 5 : 20,
+    timeLeft: ROUND_DURATION_SECONDS,
     started: false,
     soundUrl: null,
     rightAnswer: '',
-  },
+  }
 }
+
+const initialState: IRoundSlice = { value: createInitialRound() }
 
 export const roundSlice = createSlice({
   name: 'round',
@@ -42,14 +44,7 @@ export const roundSlice = createSlice({
       state.value.rightAnswer = action.payload
     },
     setRoundInit: (state) => {
-      state.value = {
-        currentRound: 1,
-        chosenUnit: '',
-        timeLeft: isDev ? 5 : 20,
-        started: false,
-        soundUrl: null,
-        rightAnswer: '',
-      }
+      state.value = createInitialRound()
     },
   },
 })

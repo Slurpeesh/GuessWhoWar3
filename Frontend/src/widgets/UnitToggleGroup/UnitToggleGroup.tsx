@@ -7,6 +7,11 @@ import {
   ToggleGroupItem,
 } from '@/entities/ToggleGroup/ToggleGroup'
 
+const unitOptions = Object.entries(imagesUnits).flatMap(([imageKey, src]) => {
+  const value = imageKey.match(/(Alliance|Neutral|Undead|Horde|NightElf)(\w*)/)?.[2]
+  return value ? [{ imageKey, src, value }] : []
+})
+
 export default function UnitToggleGroup() {
   const round = useAppSelector((state) => state.round.value)
   const dispatch = useAppDispatch()
@@ -23,14 +28,10 @@ export default function UnitToggleGroup() {
         value={round.chosenUnit}
         onValueChange={(value) => onUnitChange(value)}
       >
-        {Object.keys(imagesUnits).map((imageKey, index) => {
-          const value = imageKey.match(
-            /(Alliance|Neutral|Undead|Horde|NightElf)(\w*)/
-          )?.[2]
-          if (!value) return null
+        {unitOptions.map(({ imageKey, src, value }) => {
           return (
             <ToggleGroupItem
-              key={index}
+              key={imageKey}
               value={value}
               className="size-12 lg:size-16 p-0"
             >
@@ -40,7 +41,7 @@ export default function UnitToggleGroup() {
                   'grayscale-0 scale-125 transition-transform relative z-10 outline-hidden ring-4 ring-green-400':
                     value === round.rightAnswer,
                 })}
-                src={imagesUnits[imageKey]}
+                src={src}
                 alt={value}
               />
             </ToggleGroupItem>

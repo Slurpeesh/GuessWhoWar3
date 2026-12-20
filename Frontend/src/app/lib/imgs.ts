@@ -17,11 +17,6 @@ const imagesBackground = byFilename(
   })
 ) as Record<ImagesBackground, string>
 
-const bgMainKey = 'bg.png'
-const bgTwlKey = 'bgTwl.png'
-let { [bgMainKey]: _bgMain, [bgTwlKey]: _bgTwl, ...bgLobby } = imagesBackground
-
-const bgMain = imagesBackground['bg.png']
-const bgTwl = imagesBackground['bgTwl.png']
+const { 'bg.png': bgMain, 'bgTwl.png': bgTwl, ...bgLobby } = imagesBackground
 
 export { bgLobby, bgMain, bgTwl }
