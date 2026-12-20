@@ -7,7 +7,7 @@ import { RefObject, Suspense, useEffect, useRef } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from './hooks/useActions'
 import announceSounds from './lib/announceSounds'
-import { cn, waitAndPlaySound } from './lib/utils'
+import { cn, isAbortError, waitAndPlaySound } from './lib/utils'
 import { socket } from './socket'
 import {
   defineDevice,
@@ -180,7 +180,7 @@ export default function App() {
         dispatch(setRoundSound(audioUrl))
         dispatch(setRoundStarted(true))
       } catch (error) {
-        if (!(error instanceof Error && error.name === 'AbortError')) {
+        if (!isAbortError(error)) {
           console.error(error)
         }
       }
@@ -224,7 +224,7 @@ export default function App() {
             await waitAndPlaySound(endAudRef.current, 1000, signal)
           }
         } catch (error) {
-          if (!(error instanceof Error && error.name === 'AbortError')) {
+          if (!isAbortError(error)) {
             console.error(error)
           }
         }

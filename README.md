@@ -64,8 +64,13 @@ Run commands inside the indicated directory, or add `--prefix Frontend` / `--pre
 | `npm run build:dev` | Build without minification, with source maps. |
 | `npm run build:prod` / `npm run build` | Create a production build. |
 | `npm run preview` | Preview the build locally; start Backend separately. |
+| `npm test` | Run Frontend tests once. |
+| `npm run test:watch` | Watch and rerun Frontend tests. |
+| `npm run test:coverage` | Run tests with V8 coverage. |
 
 Builds check types and write to `Frontend/build/`. To change the development port, run `npm run dev -- --port 5000` inside `Frontend/`.
+
+Frontend tests use Vitest, React Testing Library, and jsdom. Coverage report: `Frontend/coverage/index.html`. They cover state, forms, controls, server events, audio, and the image worker; browser rendering and real network connections require separate checks.
 
 ### Backend
 

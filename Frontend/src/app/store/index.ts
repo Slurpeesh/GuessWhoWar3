@@ -12,7 +12,7 @@ import volumeReducer from '@/app/store/slices/volumeSlice'
 import { configureStore } from '@reduxjs/toolkit'
 import lobbyPlayersReducer from './slices/lobbyPlayers'
 
-export const store = configureStore({
+export const createAppStore = () => configureStore({
   reducer: {
     isConnected: isConnectedReducer,
     messages: messagesReducer,
@@ -28,6 +28,8 @@ export const store = configureStore({
     chatMobileModal: chatMobileModalReducer,
   },
 })
+
+export const store = createAppStore()
 
 export type RootState = ReturnType<typeof store.getState>
 export type AppDispatch = typeof store.dispatch

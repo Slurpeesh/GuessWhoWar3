@@ -1,7 +1,7 @@
 import { useAppDispatch, useAppSelector } from '@/app/hooks/useActions'
 import announceSounds from '@/app/lib/announceSounds'
 import { bgLobby } from '@/app/lib/imgs'
-import { waitAndPlaySound } from '@/app/lib/utils'
+import { isAbortError, waitAndPlaySound } from '@/app/lib/utils'
 import { socket } from '@/app/socket'
 import { setChatMobileModal } from '@/app/store/slices/chatMobileModalSlice'
 import {
@@ -127,7 +127,7 @@ export default function Lobby() {
           await waitAndPlaySound(introSpeechAud, 2000, signal)
           socket.emit('getSoundForRound')
         } catch (error) {
-          if (!(error instanceof Error && error.name === 'AbortError')) {
+          if (!isAbortError(error)) {
             console.error(error)
           }
         }

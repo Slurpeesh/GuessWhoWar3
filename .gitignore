@@ -78,3 +78,6 @@ node_modules/
 # Test reports
 Backend/coverage/
 Backend/.vitest/
+
+Frontend/coverage/
+Frontend/.vitest/
